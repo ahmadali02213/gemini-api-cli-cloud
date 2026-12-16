@@ -1,0 +1,47 @@
+name: Gemini API live connection test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check required secret
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [[ -z "${GEMINI_API_KEY}" ]]; then
+            echo "::error::GEMINI_API_KEY is missing. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "GEMINI_API_KEY is configured."
+
+      - name: Install Gemini API CLI
+        shell: bash
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/google-gemini/gemini-api-cli/main/scripts/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/bin" >> "$GITHUB_PATH"
+
+      - name: Verify CLI
+        shell: bash
+        run: |
+          command -v gemini-api
+          gemini-api version
+
+      - name: Send a real text request to Gemini
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+          echo "Sending a live request using gemini-4-hydrogen..."
+          gemini-api generate -m gemini-4-hydrogen "Reply with exactly: GEMINI_API_CONNECTION_OK" --stream=false
+          echo
+          echo "Live Gemini API request completed successfully."
